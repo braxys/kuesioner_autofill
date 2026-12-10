@@ -57,17 +57,26 @@ def open_session(engine: str, attach: bool = False, headless: bool = False) -> S
 
     pw = sync_playwright().start()
 
-    if attach:
-        browser = pw.chromium.connect_over_cdp(CDP_URL)
-        ctx = browser.contexts[0] if browser.contexts else browser.new_context()
-        page = ctx.pages[0] if ctx.pages else ctx.new_page()
-        return Session(page, _closer=browser.close, _playwright=pw)
+    try:
+        if attach:
+            browser = pw.chromium.connect_over_cdp(CDP_URL)
+            ctx = browser.contexts[0] if browser.contexts else browser.new_context()
+            page = ctx.pages[0] if ctx.pages else ctx.new_page()
+            return Session(page, _closer=browser.close, _playwright=pw)
 
-    engine_type = getattr(pw, engine)
-    profile = config.profile_dir(engine)
-    profile.mkdir(parents=True, exist_ok=True)
-    ctx = engine_type.launch_persistent_context(
-        user_data_dir=str(profile), headless=headless
-    )
-    page = ctx.pages[0] if ctx.pages else ctx.new_page()
-    return Session(page, _closer=ctx.close, _playwright=pw)
+        engine_type = getattr(pw, engine)
+        profile = config.profile_dir(engine)
+        profile.mkdir(parents=True, exist_ok=True)
+        ctx = engine_type.launch_persistent_context(
+            user_data_dir=str(profile), headless=headless
+        )
+        page = ctx.pages[0] if ctx.pages else ctx.new_page()
+        return Session(page, _closer=ctx.close, _playwright=pw)
+    except BaseException:
+        # Jangan bocorkan driver: sync_playwright() berikutnya akan gagal
+        # dengan "Sync API inside the asyncio loop".
+        try:
+            pw.stop()
+        except Exception:
+            pass
+        raise
