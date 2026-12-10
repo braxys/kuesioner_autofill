@@ -3,31 +3,42 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, urljoin, urlparse
 
 from . import config
 
-_SEM_RE = re.compile(r"(\d{4})/(\d{4})\s+(Ganjil|Genap)", re.I)
+# "Semester Aktif: 2026/2027 Ganjil"
+_SEM_RE = re.compile(
+    r"semester\s+aktif\s*:?\s*(\d{4})\s*/\s*(\d{4})\s+(Ganjil|Genap)", re.I
+)
 _SMS_FROM_TA = {"Ganjil": "1", "Genap": "2"}
+
+# id form -> kind
+_FORM_KIND = {"27": "dosen", "28": "perkuliahan"}
 
 
 @dataclass(frozen=True)
 class Questionnaire:
     label: str
     url: str
-    kind: str  # itera | kelas | perkuliahan | dosen | external | semester
+    kind: str  # itera | kelas | perkuliahan | dosen | external | semester | isi-<n>
+
+
+def _abs(href: str) -> str:
+    """Jadikan href absolut terhadap BASE_URL (href relatif sering muncul)."""
+    return urljoin(config.BASE_URL, href)
 
 
 def _is_external(href: str) -> bool:
-    host = urlparse(href).netloc.lower()
+    host = urlparse(_abs(href)).netloc.lower()
     return bool(host) and host != urlparse(config.BASE_URL).netloc.lower()
 
 
 def active_sms(page) -> str | None:
     """Baca 'Semester Aktif: 2026/2027 Ganjil' -> '20261'. None kalau tak ada.
 
-    Format SIAKAD: 4 digit tahun ajaran awal + kode semester
-    (1=Ganjil, 2=Genap). Contoh: 2026/2027 Ganjil -> 20261.
+    Dicari lewat label "Semester Aktif" supaya heading arsip lain tidak
+    ikut terbaca. Format: 4 digit tahun ajaran awal + 1=Ganjil / 2=Genap.
     """
     m = _SEM_RE.search(page.inner_text("body") or "")
     if not m:
@@ -43,7 +54,13 @@ def _iter_links(page):
             continue
         low = text.lower()
         if "ikuti kuesioner" in low or low == "pilih":
-            yield text, href, a
+            yield text, _abs(href), a
+
+
+def _row_label(a) -> str:
+    row = a.evaluate("e => e.closest('tr') ? e.closest('tr').innerText : ''")
+    cells = [x.strip() for x in (row or "").split("\t") if x.strip()]
+    return " / ".join(cells[:3])[:160]
 
 
 def parse_list(page):
@@ -51,9 +68,7 @@ def parse_list(page):
     todo, skipped = [], []
     sms = active_sms(page)
     for text, href, a in _iter_links(page):
-        row = a.evaluate("e => e.closest('tr') ? e.closest('tr').innerText : ''")
-        cells = [x.strip() for x in (row or "").split("\t") if x.strip()]
-        label = " / ".join(cells[:3])[:120] or href
+        label = _row_label(a) or href
 
         if _is_external(href):
             skipped.append(Questionnaire(label, href, "external"))
@@ -69,15 +84,55 @@ def parse_list(page):
     return todo, skipped
 
 
-def expand_kelas(page, kode: str):
-    """Kembalikan form perkuliahan + dosen dari halaman kelas yang sedang dibuka."""
+def _kind_from_url(href: str) -> str:
+    """Petakan id form ke kind. Id tak dikenal -> 'isi-<n>', bukan 'dosen'."""
+    m = re.search(r"/kuesioner/isi/(\d+)", href)
+    if not m:
+        return "isi-unknown"
+    return _FORM_KIND.get(m.group(1), f"isi-{m.group(1)}")
+
+
+def _course_name_from_page(page, kode: str) -> str:
+    """Ambil nama mata kuliah dari halaman kelas ('IF25-21008 / Jaringan Komputer')."""
+    body = page.inner_text("body") or ""
+    m = re.search(rf"{re.escape(kode)}\s*/\s*([^\n\r]+)", body)
+    return m.group(1).strip() if m else ""
+
+
+def expand_kelas(page, kode: str, nama: str = ""):
+    """Kembalikan form perkuliahan + dosen dari halaman kelas yang sedang dibuka.
+
+    Nama mata kuliah diambil dari halaman itu sendiri (atau dari `nama`
+    kalau diberikan), supaya `--only` bisa mencocokkan nama — bukan cuma
+    kode mata kuliah.
+    """
+    if not nama:
+        nama = _course_name_from_page(page, kode)
     out = []
     for text, href, a in _iter_links(page):
         if _is_external(href) or "/kuesioner/isi/" not in href:
             continue
-        kind = "perkuliahan" if "/isi/28/" in href else "dosen"
-        out.append(Questionnaire(f"{kode} [{kind}]", href, kind))
+        kind = _kind_from_url(href)
+        bagian = f"{kode} {nama}".strip()
+        out.append(Questionnaire(f"{bagian} [{kind}]", href, kind))
     return out
+
+
+def kelas_url_for(form_url: str) -> str | None:
+    """URL halaman kelas asal dari URL form perkuliahan/dosen.
+
+    Form kelas berpola /kuesioner/isi/<id>/<x>/<KODE>?sms=..&waktu=..
+    sedangkan halaman kelasnya /kuesioner/kelas/<KODE>?sms=..&waktu=..
+    Dipakai untuk verifikasi: link form hanya muncul di halaman kelas,
+    tidak pernah di halaman daftar.
+    """
+    p = urlparse(form_url)
+    m = re.search(r"/kuesioner/isi/\d+/[^/]+/([^/]+)/?$", p.path)
+    if not m:
+        return None
+    kode = m.group(1)
+    query = f"?{p.query}" if p.query else ""
+    return urljoin(config.BASE_URL, f"/mahasiswa/kuesioner/kelas/{kode}{query}")
 
 
 def discover(page, goto):
@@ -89,7 +144,9 @@ def discover(page, goto):
         if q.kind == "kelas":
             goto(q.url)
             kode = q.url.split("/kelas/")[1].split("?")[0]
-            expanded.extend(expand_kelas(page, kode))
+            # nama mata kuliah diambil dari label baris tabel
+            nama = q.label.split(" / ")[1] if " / " in q.label else ""
+            expanded.extend(expand_kelas(page, kode, nama))
         else:
             expanded.append(q)
     return expanded, skipped

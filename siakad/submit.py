@@ -21,6 +21,54 @@ def is_session_expired(page) -> bool:
     return page.query_selector("input[type=password]") is not None
 
 
+def looks_like_form_page(page) -> bool:
+    """Halaman isi kuesioner: ada grid radio dan tombol Simpan."""
+    if page.query_selector("input[type=radio]") is None:
+        return False
+    return page.query_selector(
+        "form.form-add button[type=submit], button[type=submit]"
+    ) is not None
+
+
+def looks_like_list_page(page) -> bool:
+    """Halaman daftar kuesioner: ada heading Kuesioner + tabel aksi.
+
+    Sengaja tidak sekadar cek URL: SIAKAD menjawab sesi habis dengan
+    redirect ke homepage publik, yang URL-nya tetap domain siakad.
+    """
+    body = (page.inner_text("body") or "").lower()
+    if "kuesioner" not in body:
+        return False
+    has_heading = page.query_selector(
+        "h1, h2, h3, h4, .content-header"
+    ) is not None
+    has_table = page.query_selector("table") is not None
+    return has_heading and has_table
+
+
+def require_logged_in(page, expect: str) -> None:
+    """Pastikan halaman yang mendarat memang halaman yang diharapkan.
+
+    `expect` = "list" atau "form". Melempar SessionExpired kalau yang
+    muncul justru homepage publik / halaman login.
+    """
+    if is_session_expired(page):
+        raise SessionExpired(
+            "sesi SSO habis atau belum login. Login manual di jendela "
+            "browser (ada captcha), lalu jalankan lagi."
+        )
+    if expect == "list" and not looks_like_list_page(page):
+        raise SessionExpired(
+            f"halaman daftar kuesioner tidak muncul (mendarat di {page.url}). "
+            f"Biasanya ini berarti sesi habis — login manual lalu ulangi."
+        )
+    if expect == "form" and not looks_like_form_page(page):
+        raise StructureChanged(
+            f"bukan halaman form kuesioner (mendarat di {page.url}). "
+            f"Struktur situs mungkin berubah."
+        )
+
+
 def save_form(page) -> None:
     """Klik Simpan, tunggu navigasi. SessionExpired kalau mendarat di login."""
     if is_session_expired(page):

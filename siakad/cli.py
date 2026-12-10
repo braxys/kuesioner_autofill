@@ -4,8 +4,13 @@ from __future__ import annotations
 import argparse
 import sys
 
+from playwright.sync_api import Error as PlaywrightError
+
 from . import browser, config, discovery, filler, submit
 from .errors import SessionExpired, SiakadError, StructureChanged, UnmappableScale
+
+# Kind yang form-nya berada di dalam halaman kelas, bukan di halaman daftar.
+_KELAS_KINDS = ("perkuliahan", "dosen")
 
 
 def _rating_arg(value: str) -> str:
@@ -61,6 +66,30 @@ def confirm_plan(plan: dict, assume_yes: bool) -> bool:
     return ans in ("y", "ya", "yes")
 
 
+def _wait_for_login() -> bool:
+    """Tunggu user login manual di jendela browser yang masih terbuka.
+
+    Mengembalikan True kalau user menekan Enter (artinya: coba lagi).
+    Tanpa TTY (mis. dijalankan dari skrip/CI) langsung False supaya
+    tidak menggantung.
+    """
+    try:
+        if sys.stdin is None or not sys.stdin.isatty():
+            return False
+    except (AttributeError, ValueError):
+        return False
+    print(
+        "\nLogin manual di jendela browser itu (SSO memakai captcha), "
+        "lalu tekan Enter di sini untuk melanjutkan.",
+        file=sys.stderr,
+    )
+    try:
+        input()
+    except (EOFError, KeyboardInterrupt):
+        return False
+    return True
+
+
 def _print_skipped(skipped) -> None:
     if not skipped:
         return
@@ -72,6 +101,167 @@ def _print_skipped(skipped) -> None:
         }.get(q.kind, q.kind)
         print(f"  - {q.label[:70]}")
         print(f"    {reason}: {q.url}")
+
+
+def _verification_url(q) -> str:
+    """Di mana tombol/link form ini bisa dicek setelah submit.
+
+    Form ITERA ada di halaman daftar; form perkuliahan/dosen ada di
+    halaman kelas asalnya, bukan di halaman daftar.
+    """
+    if q.kind in _KELAS_KINDS:
+        url = discovery.kelas_url_for(q.url)
+        if url:
+            return url
+    return config.LIST_URL
+
+
+def _print_plan(mode: str, args, n: int) -> dict:
+    return {
+        "engine": f"{args.engine}" + (" (attach)" if args.attach else " (launch)"),
+        "mode": mode,
+        "rating": args.rating,
+        "n": n,
+    }
+
+
+def _write_report(path: str, args, saved, filled, failed, skipped, remaining) -> None:
+    import json
+
+    try:
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump({
+                "rating": args.rating,
+                "saved": [q.__dict__ for q in saved],
+                "filled": [q.__dict__ for q in filled],
+                "failed": [{"label": q.label, "url": q.url, "why": w}
+                           for q, w in failed],
+                "remaining": [q.__dict__ for q in remaining],
+                "skipped": [q.__dict__ for q in skipped],
+            }, f, ensure_ascii=False, indent=2)
+    except OSError as e:
+        print(f"Laporan gagal ditulis ke {path}: {e}")
+        return
+    print(f"Laporan: {path}")
+
+
+def _run(args, sess) -> int:
+    """Inti orkestrasi. Dipisah supaya sesi bisa ditutup di satu tempat."""
+    page = sess.page
+
+    def goto(url: str) -> None:
+        try:
+            page.goto(url, wait_until="domcontentloaded")
+            page.wait_for_timeout(1500)
+        except PlaywrightError as e:
+            raise SiakadError(f"gagal membuka {url}: {e}") from e
+
+    goto(config.LIST_URL)
+    try:
+        submit.require_logged_in(page, expect="list")
+    except SessionExpired as e:
+        print(f"error: {e}", file=sys.stderr)
+        if args.headless or not _wait_for_login():
+            return 1
+        # Browser masih hidup selama user login; cek ulang.
+        goto(config.LIST_URL)
+        submit.require_logged_in(page, expect="list")
+
+    todo, skipped = discovery.discover(page, goto)
+
+    if args.only:
+        needle = args.only.lower()
+        todo = [q for q in todo
+                if needle in q.label.lower() or needle in q.url.lower()]
+
+    if args.list_only:
+        print(f"\n{len(todo)} kuesioner akan diisi:")
+        for i, q in enumerate(todo, 1):
+            print(f"  {i:2}. [{q.kind:11}] {q.label[:70]}")
+        _print_skipped(skipped)
+        return 0
+
+    if not todo:
+        if args.only:
+            print(f"Tidak ada kuesioner yang cocok dengan filter "
+                  f"{args.only!r} (0 kuesioner). Tidak ada yang diubah.")
+        else:
+            print("Tidak ada kuesioner tersisa. Semua sudah terisi.")
+        _print_skipped(skipped)
+        return 0
+
+    mode = "auto-save ON  -> akan MENYIMPAN otomatis" if args.auto_save \
+        else "auto-save OFF -> isi saja, simpan manual"
+    if args.dry_run:
+        mode = "DRY-RUN       -> isi saja, tidak disimpan"
+
+    plan = _print_plan(mode, args, len(todo))
+    if not args.dry_run and not confirm_plan(plan, args.yes):
+        print("Dibatalkan. Tidak ada yang diubah.")
+        return 0
+
+    saved, filled, failed = [], [], []
+    remaining = []
+    stopped = False
+
+    for i, q in enumerate(todo):
+        print(f"\n[{i + 1}/{len(todo)}] {q.label[:70]}")
+        try:
+            goto(q.url)
+            submit.require_logged_in(page, expect="form")
+            n = filler.fill_form(page, args.rating)
+            print(f"  terisi: {n} pertanyaan ({args.rating})")
+
+            if args.dry_run:
+                filled.append(q)
+                continue
+
+            if not args.auto_save:
+                print("  -> form sudah terisi. Klik Simpan sendiri di "
+                      "browser, lalu tekan Enter di sini.")
+                try:
+                    input()
+                except EOFError:
+                    pass
+            else:
+                submit.save_form(page)
+
+            goto(_verification_url(q))
+            if submit.still_listed(page, q.url):
+                print("  ! masih ada di daftar — verifikasi gagal")
+                failed.append((q, "verifikasi gagal"))
+            else:
+                print("  tersimpan")
+                saved.append(q)
+
+        except (UnmappableScale, StructureChanged, SessionExpired) as e:
+            print(f"  BERHENTI: {e}")
+            failed.append((q, str(e)))
+            remaining = list(todo[i + 1:])
+            stopped = True
+        except SiakadError as e:
+            print(f"  gagal: {e}")
+            failed.append((q, str(e)))
+
+        if stopped:
+            break
+
+    print("\n" + "=" * 50)
+    print(f"Tersimpan : {len(saved)}")
+    print(f"Terisi    : {len(filled)} (dry-run)")
+    print(f"Gagal     : {len(failed)}")
+    for q, why in failed:
+        print(f"  - {q.label[:60]}: {why}")
+    if remaining:
+        print(f"Belum dikerjakan: {len(remaining)}")
+        for q in remaining:
+            print(f"  - {q.label[:60]}")
+    _print_skipped(skipped)
+
+    if args.report:
+        _write_report(args.report, args, saved, filled, failed, skipped, remaining)
+
+    return 1 if failed else 0
 
 
 def main(argv=None) -> int:
@@ -87,130 +277,19 @@ def main(argv=None) -> int:
         return 2
 
     try:
-        with browser.open_session(args.engine, attach=args.attach,
-                                  headless=args.headless) as sess:
-            page = sess.page
-
-            def goto(url: str) -> None:
-                page.goto(url, wait_until="domcontentloaded")
-                page.wait_for_timeout(1500)
-
-            goto(config.LIST_URL)
-            if submit.is_session_expired(page):
-                print(
-                    "error: sesi SSO belum login atau sudah habis.\n"
-                    "Buka SIAKAD di jendela browser itu, login manual "
-                    "(ada captcha), lalu jalankan lagi.",
-                    file=sys.stderr,
-                )
-                return 1
-
-            todo, skipped = discovery.discover(page, goto)
-
-            if args.only:
-                needle = args.only.lower()
-                todo = [q for q in todo
-                        if needle in q.label.lower() or needle in q.url.lower()]
-
-            if args.list_only:
-                print(f"\n{len(todo)} kuesioner akan diisi:")
-                for i, q in enumerate(todo, 1):
-                    print(f"  {i:2}. [{q.kind:11}] {q.label[:70]}")
-                _print_skipped(skipped)
-                return 0
-
-            if not todo:
-                print("Tidak ada kuesioner tersisa. Semua sudah terisi.")
-                _print_skipped(skipped)
-                return 0
-
-            mode = "auto-save ON  -> akan MENYIMPAN otomatis" if args.auto_save \
-                else "auto-save OFF -> isi saja, simpan manual"
-            if args.dry_run:
-                mode = "DRY-RUN       -> isi saja, tidak disimpan"
-
-            plan = {"engine": f"{args.engine}"
-                             + (" (attach)" if args.attach else " (launch)"),
-                    "mode": mode, "rating": args.rating, "n": len(todo)}
-            if not args.dry_run and not confirm_plan(plan, args.yes):
-                print("Dibatalkan. Tidak ada yang diubah.")
-                return 0
-
-            saved, filled, failed = [], [], []
-            for i, q in enumerate(todo, 1):
-                print(f"\n[{i}/{len(todo)}] {q.label[:70]}")
-                try:
-                    goto(q.url)
-                    if submit.is_session_expired(page):
-                        raise SessionExpired(
-                            "sesi habis di tengah run — login lagi, lalu ulangi."
-                        )
-                    n = filler.fill_form(page, args.rating)
-                    print(f"  terisi: {n} pertanyaan ({args.rating})")
-
-                    if args.dry_run:
-                        filled.append(q)
-                        continue
-
-                    if not args.auto_save:
-                        print("  -> form sudah terisi. Klik Simpan sendiri di "
-                              "browser, lalu tekan Enter di sini.")
-                        try:
-                            input()
-                        except EOFError:
-                            pass
-                        goto(config.LIST_URL)
-                        if submit.still_listed(page, q.url):
-                            print("  ! masih ada di daftar — mungkin belum tersimpan")
-                            failed.append((q, "belum tersimpan"))
-                        else:
-                            print("  tersimpan")
-                            saved.append(q)
-                        continue
-
-                    submit.save_form(page)
-                    goto(config.LIST_URL)
-                    if submit.still_listed(page, q.url):
-                        print("  ! masih ada di daftar — verifikasi gagal")
-                        failed.append((q, "verifikasi gagal"))
-                    else:
-                        print("  tersimpan")
-                        saved.append(q)
-
-                except (UnmappableScale, StructureChanged, SessionExpired) as e:
-                    print(f"  BERHENTI: {e}")
-                    failed.append((q, str(e)))
-                    break
-                except SiakadError as e:
-                    print(f"  gagal: {e}")
-                    failed.append((q, str(e)))
-
-            print("\n" + "=" * 50)
-            print(f"Tersimpan : {len(saved)}")
-            print(f"Terisi    : {len(filled)} (dry-run)")
-            print(f"Gagal     : {len(failed)}")
-            for q, why in failed:
-                print(f"  - {q.label[:60]}: {why}")
-            _print_skipped(skipped)
-
-            if args.report:
-                import json
-                with open(args.report, "w", encoding="utf-8") as f:
-                    json.dump({
-                        "rating": args.rating,
-                        "saved": [q.__dict__ for q in saved],
-                        "filled": [q.__dict__ for q in filled],
-                        "failed": [{"label": q.label, "url": q.url, "why": w}
-                                   for q, w in failed],
-                        "skipped": [q.__dict__ for q in skipped],
-                    }, f, ensure_ascii=False, indent=2)
-                print(f"Laporan: {args.report}")
-
-            return 1 if failed else 0
-
-    except browser.AttachUnsupported as e:
+        sess = browser.open_session(args.engine, attach=args.attach,
+                                    headless=args.headless)
+    except (browser.AttachUnsupported, browser.AttachFailed) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
     except SiakadError as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
+
+    try:
+        return _run(args, sess)
+    except SiakadError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    finally:
+        sess.close()

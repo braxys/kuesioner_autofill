@@ -48,14 +48,19 @@ python run.py --list
 python run.py --dry-run
 ```
 
-Semua form terisi, tidak ada yang tersimpan. Browser tetap terbuka supaya
-Anda bisa memeriksa.
+Semua form terisi, tidak ada yang tersimpan, lalu browser ditutup. Untuk
+memeriksa hasil isian sebelum disimpan, pakai `--no-auto-save`: form
+dibiarkan terbuka dan Anda yang menekan Simpan sendiri.
 
 ### 4. Jalankan sungguhan
 
 ```bash
 python run.py
 ```
+
+Kalau sesi ternyata sudah kedaluwarsa, tool **tidak** menutup browser:
+jendelanya tetap terbuka dan Anda diminta login manual, lalu tekan Enter
+untuk melanjutkan run yang sama.
 
 ## Pilihan
 
@@ -86,14 +91,14 @@ python run.py --engine firefox
 
 ## Browser yang Didukung
 
-| Engine | Launch | Attach (CDP) |
-|---|---|---|
-| chromium | ✅ | ✅ |
-| chrome | ✅ | ✅ |
-| msedge | ✅ | ✅ |
-| brave | ✅ | ✅ |
-| firefox | ✅ | ❌ |
-| webkit | ✅ | ❌ |
+| Engine | Launch | Attach (CDP) | Catatan |
+|---|---|---|---|
+| chromium | ✅ | ✅ | browser bawaan Playwright |
+| chrome | ✅ | ✅ | butuh Google Chrome terpasang |
+| msedge | ✅ | ✅ | butuh Microsoft Edge terpasang |
+| brave | ✅ | ✅ | butuh Brave terpasang |
+| firefox | ✅ | ❌ | |
+| webkit | ✅ | ❌ | |
 
 `--attach` hanya untuk Chromium, karena Firefox tidak punya CDP. Attach
 **bukan** jalan pintas bebas login: Chrome/Edge menolak remote debugging
@@ -131,12 +136,16 @@ mata kuliah berbeda tetap jalan.
 - Kalau ada grup pertanyaan yang opsinya tidak dikenali, form itu
   **tidak dicentang sama sekali** — tidak ada submit separuh jadi.
 - Keberhasilan diverifikasi dengan mengecek tombol "Ikuti Kuesioner" hilang
-  dari halaman daftar, bukan sekadar "tidak ada error".
+  dari halaman asalnya — halaman daftar untuk survei ITERA, halaman kelas
+  untuk form perkuliahan/dosen — bukan sekadar "tidak ada error".
 - Sesi habis terdeteksi dan menghentikan run, bukan dilaporkan sukses palsu.
+- Halaman yang mendarat dicek isinya, bukan cuma URL-nya: SIAKAD menjawab
+  sesi habis dengan redirect ke homepage publik yang domainnya sama.
 
 ## Test
 
 ```bash
+pip install -r requirements-dev.txt
 python -m pytest -v
 ```
 

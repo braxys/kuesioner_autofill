@@ -73,7 +73,6 @@ def test_real_form_not_flagged_as_login(pw):
 
 
 def test_save_form_raises_session_expired_before_click(pw, tmp_path):
-    """Sesi habis sebelum submit: jangan klik, lempar SessionExpired."""
     f = tmp_path / "login2.html"
     f.write_text(
         "<html><body><form class='form-add' action='/x' method='post'>"
@@ -105,5 +104,83 @@ def test_still_listed_false_when_absent(pw):
     try:
         url = "https://siakad.itera.ac.id/mahasiswa/kuesioner/isi/9999"
         assert submit.still_listed(page, url) is False
+    finally:
+        browser.close()
+
+
+# ------------------------------------------------- konteks halaman
+
+
+def test_looks_like_list_page_true(pw):
+    browser, page = page_for(pw, "list_page_synthetic.html")
+    try:
+        assert submit.looks_like_list_page(page) is True
+    finally:
+        browser.close()
+
+
+def test_looks_like_list_page_false_on_homepage(pw, tmp_path):
+    """Homepage publik (hasil redirect) BUKAN halaman daftar."""
+    f = tmp_path / "home.html"
+    f.write_text(
+        "<html><body><nav>Beranda Pengumuman</nav>"
+        "<h1>Portal Akademik Resmi ITERA</h1>"
+        "<a href='/login/login'>Masuk SSO</a></body></html>",
+        encoding="utf-8",
+    )
+    browser = pw.chromium.launch(headless=True)
+    page = browser.new_page()
+    try:
+        page.goto(f.as_uri())
+        assert submit.looks_like_list_page(page) is False
+    finally:
+        browser.close()
+
+
+def test_looks_like_form_page_true(pw):
+    browser, page = page_for(pw, "form_itera.html")
+    try:
+        assert submit.looks_like_form_page(page) is True
+    finally:
+        browser.close()
+
+
+def test_looks_like_form_page_false_on_list(pw):
+    browser, page = page_for(pw, "list_page_synthetic.html")
+    try:
+        assert submit.looks_like_form_page(page) is False
+    finally:
+        browser.close()
+
+
+def test_require_logged_in_raises_on_homepage(pw, tmp_path):
+    """Redirect ke homepage = sesi habis, bukan 'tidak ada kuesioner'."""
+    f = tmp_path / "home2.html"
+    f.write_text(
+        "<html><body><h1>Portal Akademik Resmi ITERA</h1></body></html>",
+        encoding="utf-8",
+    )
+    browser = pw.chromium.launch(headless=True)
+    page = browser.new_page()
+    try:
+        page.goto(f.as_uri())
+        with pytest.raises(SessionExpired):
+            submit.require_logged_in(page, expect="list")
+    finally:
+        browser.close()
+
+
+def test_require_logged_in_ok_on_list(pw):
+    browser, page = page_for(pw, "list_page_synthetic.html")
+    try:
+        submit.require_logged_in(page, expect="list")  # tidak raise
+    finally:
+        browser.close()
+
+
+def test_require_logged_in_ok_on_form(pw):
+    browser, page = page_for(pw, "form_itera.html")
+    try:
+        submit.require_logged_in(page, expect="form")
     finally:
         browser.close()
