@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from urllib.parse import parse_qs, urljoin, urlparse
 
 from . import config
+from .errors import SessionExpired, StructureChanged
 
 # "Semester Aktif: 2026/2027 Ganjil"
 _SEM_RE = re.compile(
@@ -99,12 +100,31 @@ def _course_name_from_page(page, kode: str) -> str:
     return m.group(1).strip() if m else ""
 
 
+def looks_like_kelas_page(page, kode: str) -> bool:
+    """Halaman kelas benar-benar terbuka (bukan redirect ke homepage).
+
+    Dicek dari isinya: kode mata kuliah muncul DAN ada heading kuesioner.
+    SIAKAD menjawab sesi habis dengan redirect ke homepage publik yang
+    domainnya tetap sama, jadi URL saja tidak cukup.
+    """
+    body = (page.inner_text("body") or "").lower()
+    if "kuesioner" not in body:
+        return False
+    if kode.lower() not in body:
+        return False
+    return page.query_selector("h1, h2, h3, h4, .content-header") is not None
+
+
 def expand_kelas(page, kode: str, nama: str = ""):
     """Kembalikan form perkuliahan + dosen dari halaman kelas yang sedang dibuka.
 
     Nama mata kuliah diambil dari halaman itu sendiri (atau dari `nama`
     kalau diberikan), supaya `--only` bisa mencocokkan nama — bukan cuma
     kode mata kuliah.
+
+    Halaman kelas yang tidak memuat satu pun link form berarti sesi habis
+    (redirect ke homepage) atau struktur berubah. Itu harus gagal keras:
+    kalau diam-diam mengembalikan [], semua form kelas hilang tanpa suara.
     """
     if not nama:
         nama = _course_name_from_page(page, kode)
@@ -115,6 +135,16 @@ def expand_kelas(page, kode: str, nama: str = ""):
         kind = _kind_from_url(href)
         bagian = f"{kode} {nama}".strip()
         out.append(Questionnaire(f"{bagian} [{kind}]", href, kind))
+    if not out:
+        if not looks_like_kelas_page(page, kode):
+            raise SessionExpired(
+                f"halaman kelas {kode} tidak muncul (mendarat di {page.url}). "
+                f"Biasanya ini berarti sesi habis — login manual lalu ulangi."
+            )
+        raise StructureChanged(
+            f"halaman kelas {kode} tidak memuat link kuesioner apa pun. "
+            f"Struktur situs mungkin berubah."
+        )
     return out
 
 

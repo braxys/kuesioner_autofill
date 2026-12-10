@@ -223,6 +223,46 @@ def test_list_page_not_rendered_is_error_not_success(harness, capsys):
     assert "semua sudah terisi" not in out
 
 
+def test_expired_during_discovery_is_retried_after_login(
+        harness, capsys, monkeypatch):
+    """Sesi habis saat membuka halaman kelas -> tawarkan login, lalu ulangi."""
+    state = harness(todo=[q()])
+    monkeypatch.setattr("sys.stdin", FakeStdin())
+    monkeypatch.setattr("builtins.input", lambda *a: "")
+
+    calls = {"n": 0}
+    real_discover = cli.discovery.discover
+
+    def discover_expires_once(page, goto):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise SessionExpired("halaman kelas tidak muncul")
+        return real_discover(page, goto)
+
+    monkeypatch.setattr(cli.discovery, "discover", discover_expires_once)
+    code = cli.main(["--yes"])
+    out = capsys.readouterr().out.lower()
+    assert calls["n"] == 2
+    assert code == 0
+    assert "tersimpan : 1" in out
+
+
+def test_expired_during_discovery_headless_gives_up(harness, capsys, monkeypatch):
+    """Headless tidak bisa login manual -> berhenti dengan exit 1."""
+    harness(todo=[q()])
+
+    def always_expires(page, goto):
+        raise SessionExpired(
+            "halaman kelas IF25-21008 tidak muncul — login manual lalu ulangi."
+        )
+
+    monkeypatch.setattr(cli.discovery, "discover", always_expires)
+    code = cli.main(["--yes", "--headless"])
+    out = capsys.readouterr()
+    assert code == 1
+    assert "login" in (out.out + out.err).lower()
+
+
 # ------------------------------------- Review Focus: verifikasi form kelas
 
 

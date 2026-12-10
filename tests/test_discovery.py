@@ -102,6 +102,30 @@ def test_kelas_page_expands_to_two_forms(pw):
         browser.close()
 
 
+def test_kelas_page_without_forms_raises_not_silently_empty(pw, tmp_path):
+    """Halaman kelas tanpa link form = sesi habis / struktur berubah.
+
+    Kalau ini diam-diam menghasilkan [], 16 form kelas hilang tanpa
+    peringatan dan run melaporkan sukses palsu.
+    """
+    from siakad.errors import SessionExpired, StructureChanged
+
+    f = tmp_path / "home.html"
+    f.write_text(
+        "<html><body><h1>Portal Akademik Resmi ITERA</h1>"
+        "<a href='/login/login'>Masuk SSO</a></body></html>",
+        encoding="utf-8",
+    )
+    browser = pw.chromium.launch(headless=True)
+    page = browser.new_page()
+    try:
+        page.goto(f.as_uri())
+        with pytest.raises((SessionExpired, StructureChanged)):
+            discovery.expand_kelas(page, "IF25-21008")
+    finally:
+        browser.close()
+
+
 def test_expand_kelas_keeps_course_name_in_label(pw):
     """Reviewer: label tidak boleh cuma kode, --only harus bisa cari nama."""
     browser, page = page_for(pw, "kelas_page.html")

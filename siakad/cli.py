@@ -156,18 +156,36 @@ def _run(args, sess) -> int:
         except PlaywrightError as e:
             raise SiakadError(f"gagal membuka {url}: {e}") from e
 
+    def ensure_list_page() -> bool:
+        """Pastikan halaman daftar benar-benar terbuka. False = menyerah."""
+        try:
+            submit.require_logged_in(page, expect="list")
+            return True
+        except SessionExpired as e:
+            print(f"error: {e}", file=sys.stderr)
+            if args.headless or not _wait_for_login():
+                return False
+            # Browser masih hidup selama user login; cek ulang.
+            goto(config.LIST_URL)
+            submit.require_logged_in(page, expect="list")
+            return True
+
     goto(config.LIST_URL)
+    if not ensure_list_page():
+        return 1
+
     try:
-        submit.require_logged_in(page, expect="list")
+        todo, skipped = discovery.discover(page, goto)
     except SessionExpired as e:
+        # Sesi bisa habis di tengah discovery (mis. saat membuka halaman
+        # kelas). Tawarkan login ulang, lalu ulangi discovery dari awal.
         print(f"error: {e}", file=sys.stderr)
         if args.headless or not _wait_for_login():
             return 1
-        # Browser masih hidup selama user login; cek ulang.
         goto(config.LIST_URL)
         submit.require_logged_in(page, expect="list")
+        todo, skipped = discovery.discover(page, goto)
 
-    todo, skipped = discovery.discover(page, goto)
 
     if args.only:
         needle = args.only.lower()
