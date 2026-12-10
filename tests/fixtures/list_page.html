@@ -1,0 +1,347 @@
+<!DOCTYPE html><html lang="en"><head>
+    <meta charset="utf-8"> 
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="google" value="notranslate">
+	
+    <title>SIAKAD | Institut Teknologi Sumatera</title>
+    <script type="text/javascript">
+      var base_url_w = 'https://siakad.itera.ac.id/';
+    </script>
+    <script src="https://siakad.itera.ac.id/assets/js/jquery.min.js"></script> 
+    
+    
+    <script src="https://siakad.itera.ac.id/assets/bootstrap/js/bootstrap.min.js"></script>
+    <link rel="stylesheet" href="https://siakad.itera.ac.id/assets/bootstrap/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://siakad.itera.ac.id/assets/css/css.css" type="text/css" media="screen">
+    <link rel="stylesheet" href="https://siakad.itera.ac.id/assets/css/style.css" type="text/css" media="screen">
+    <link rel="stylesheet" href="https://siakad.itera.ac.id/assets/fontawesome/css/font-awesome.min.css" media="screen">
+    <link rel="stylesheet" href="https://siakad.itera.ac.id/assets/css/dataTables.bootstrap.css" media="screen">
+    <link rel="stylesheet" href="https://siakad.itera.ac.id/assets/css/validationEngine.jquery.css" type="text/css" media="screen">
+    <link rel="stylesheet" href="https://siakad.itera.ac.id/assets/css/datapicker/datepicker3.css" type="text/css" media="screen">
+    <link rel="stylesheet" href="https://siakad.itera.ac.id/assets/css/ladda-themeless.min.css">
+    <link rel="stylesheet" href="https://siakad.itera.ac.id/assets/select2/css/select2.min.css">
+    <link rel="shortcut icon" href="https://siakad.itera.ac.id/assets/img/logo%20itera%20oke.png">
+    <link rel="stylesheet" href="https://siakad.itera.ac.id/assets/css/chosen.css">
+
+    
+    
+  <style type="text/css"></style><style>.cke{visibility:hidden;}</style></head>
+  <body>
+<div class="container base">
+  <div class="container">
+      <div class="row ">
+        <div class="col-md-1">
+            <a href="https://siakad.itera.ac.id/">
+              <img src="https://siakad.itera.ac.id/assets/img/logo-itera.png" width="70px" style="margin-bottom:10px; ">
+            </a>
+        </div>
+        <div class="col-md-5">
+          <h3>Sistem Informasi Akademik</h3>
+          <p><em>"Institut Teknologi Sumatera"</em></p>
+        </div>
+      </div>
+  </div>
+</div>
+
+  <div class="container top">
+	<nav class="navbar navbar-inverse">
+		<div class="navbar-header">
+			<button type="button" class="navbar-toggle" data-toggle="collapse" data-target="#myNavbar">
+				<span class="icon-bar"></span>
+				<span class="icon-bar"></span>
+				<span class="icon-bar"></span>
+			</button>
+		</div>
+		<div class="collapse navbar-collapse" id="myNavbar">
+			<ul class="nav navbar-nav">
+				<li><a href="#">Semester Aktif: <strong>2026/2027 Ganjil</strong></a></li>
+									<li class="active"><a href="#" style="background-color:#F44336"><b>Aplikasi Terkait <i class="fa fa-chevron-right" aria-hidden="true"></i><i class="fa fa-chevron-right" aria-hidden="true"></i></b> </a></li>
+
+					<li class="active"><a style="background-color:#F44336" href="https://avita.itera.ac.id"><i><b><i class="fa fa-money"></i> Virtual Account / UKT</b></i></a></li>
+					<li class="active"><a style="background-color:#F44336" href="https://siakad.itera.ac.id/mahasiswa/prestasi"><i><b><i class="fa fa-star"></i> Prestasi Mahasiswa</b></i></a></li>
+					<li class="active"><a style="background-color:#F44336" href="http://sibima.itera.ac.id"><i><b><i class="fa fa-file-text-o tab10" aria-hidden="true"></i> Bimbingan Tugas Akhir</b></i></a></li>
+
+							</ul>
+			<ul class="nav navbar-nav navbar-right">
+				<li><a href="http://sso.itera.ac.id" target="_blank"><i class="fa fa-user"></i> Bagas Hari Muthi</a></li>
+									<li><a href="https://siakad.itera.ac.id/login/signout"><i class="glyphicon glyphicon-log-out"></i> Logout</a></li>
+							</ul>
+		</div>
+	</nav>
+</div>
+
+
+<div class="container content">
+	<div class="row"><div class="col-md-3">
+
+<div class="list-group">
+  <a href="#" class="list-group-item list-group-item-header">Menu Utama</a>
+  <a href="https://siakad.itera.ac.id/mahasiswa" class="list-group-item "><i class="fa fa-home tab10" aria-hidden="true"></i> Beranda</a>
+  <a href="https://siakad.itera.ac.id/mahasiswa/ttd" class="list-group-item "><i class="fa fa-google-wallet tab10" aria-hidden="true"></i> Tandatangan Mahasiswa</a>
+  <a href="https://siakad.itera.ac.id/mahasiswa/krsbaru" class="list-group-item "><i class="fa fa-plus-circle tab10" aria-hidden="true"></i> Buat Kartu Rencana Studi</a>
+  <a href="https://siakad.itera.ac.id/mahasiswa/krs" class="list-group-item "><i class="fa fa-file-o tab10" aria-hidden="true"></i> Kartu Rencana Studi</a>
+  <a href="https://siakad.itera.ac.id/mahasiswa/khs" class="list-group-item "><i class="fa fa-file-text-o tab10" aria-hidden="true"></i> Kartu Hasil Studi</a>
+  <a href="https://siakad.itera.ac.id/mahasiswa/transkripTPB" class="list-group-item "><i class="fa fa-list-alt tab10" aria-hidden="true"></i> Transkrip TPB</a>
+  <a href="https://siakad.itera.ac.id/mahasiswa/transkrip" class="list-group-item "><i class="fa fa-list-alt tab10" aria-hidden="true"></i> Transkrip</a>
+</div>
+
+<div class="list-group">
+  <a href="#" class="list-group-item list-group-item-header">Mahasiswa</a>
+  <!-- <a href="http://newnormal.itera.ac.id/welcome/screening/124140128" class="list-group-item" target="_blank"><i class="fa fa-check-square-o tab10" aria-hidden="true"></i> Formulir Screening Kuliah Hybrid</a> -->
+  <a href="https://siakad.itera.ac.id/mahasiswa/jadwal" class="list-group-item "><i class="fa fa-clock-o tab10" aria-hidden="true"></i> Jadwal Kuliah</a>
+  <a href="https://siakad.itera.ac.id/mahasiswa/cuti" class="list-group-item "><i class="fa fa-calendar-times-o tab10" aria-hidden="true"></i> Pengajuan Cuti </a>
+  <a href="https://siakad.itera.ac.id/mahasiswa/pembayaran/pemotongan" class="list-group-item "><i class="fa fa-calendar-check-o tab10" aria-hidden="true"></i> Pemotongan UKT </a>
+  <a href="https://siakad.itera.ac.id/mahasiswa/pembayaran/banding" class="list-group-item "><i class="fa fa-calendar-check-o tab10" aria-hidden="true"></i> Banding UKT</a>
+  <a href="https://siakad.itera.ac.id/mahasiswa/booksp" class="list-group-item "><i class="fa fa-list-alt tab10" aria-hidden="true"></i> Book SKS SP</a>
+  <a href="https://siakad.itera.ac.id/mahasiswa/status" class="list-group-item "><i class="fa fa-list-ul tab10" aria-hidden="true"></i> Status Per Semester</a>
+  <a href="https://siakad.itera.ac.id/mahasiswa/kuesioner" class="list-group-item active"><i class="fa fa-question-circle tab10" aria-hidden="true"></i> Kuesioner</a>
+</div>
+
+<!-- <div class="list-group">
+  <a href="#" class="list-group-item list-group-item-header">Bimbingan Mahasiswa</a>
+  <a href="http://sibima.itera.ac.id" class="list-group-item"  target="_blank"><i class="fa fa-check-square tab10" aria-hidden="true"></i> Tugas Akhir</a>
+</div> -->
+
+<div class="list-group">
+  <a href="#" class="list-group-item list-group-item-header">Kuliah Kerja Nyata</a>
+  <!-- <a href="https://siakad.itera.ac.id/mahasiswa/kkn" class="list-group-item "><i class="fa fa-check-square tab10" aria-hidden="true"></i> Pendaftaran KKN</a>
+  <a href="https://siakad.itera.ac.id/mahasiswa/kkn/laporan" class="list-group-item "><i class="fa fa-file-text-o tab10" aria-hidden="true"></i> Laporan KKN</a> -->
+  <a href="https://siakad.itera.ac.id/mahasiswa/kkn" class="list-group-item "><i class="fa fa-check-square tab10" aria-hidden="true"></i> Pendaftaran KKN</a>
+</div>
+
+<div class="list-group">
+  <a href="#" class="list-group-item list-group-item-header">Informasi</a>  
+  <a href="https://siakad.itera.ac.id/mahasiswa/kelas" class="list-group-item "><i class="fa fa-book tab10" aria-hidden="true"></i> Kelas</a>
+  <a href="https://siakad.itera.ac.id/mahasiswa/kalender" class="list-group-item "><i class="fa fa-calendar tab10" aria-hidden="true"></i> Kalender Akademik</a>
+</div>
+
+</div><div class="col-md-9">
+<ol class="breadcrumb">
+      <i class="fa fa-home"></i> &nbsp;
+                    <li><a href="https://siakad.itera.ac.id/mahasiswa"> Beranda </a></li>
+                    <li>Kuesioner</li>
+      </ol><div class="alert alert-danger alert-dismissible">
+    <h4><i class="icon fa fa-info-circle"></i> Informasi Penting</h4>
+    Pengisian kuesioner wajib diselesaikan terlebih dahulu agar Anda dapat mengakses SIAKAD dengan normal.<br>
+    Silakan isi seluruh kuesioner yang tersedia di bawah ini.
+</div>
+<div class="box box-success">
+    <div class="box-header">
+        <i class="fa fa-question-circle" aria-hidden="true"></i>
+        <h3 class="box-title text-center">Kuesioner</h3>
+    </div>
+    <div class="alert alert-info alert-dismissible">
+        <h4><i class="icon fa fa-calendar"></i> Jadwal Penutupan Kuesioner</h4>
+        <p>Silakan selesaikan pengisian kuesioner sesuai jenis dan waktunya sebelum batas waktu berikut:</p>
+        <ul style="margin-bottom: 0;">
+                            <li><strong>Kuesioner ITERA UAS:</strong> sampai tanggal 23-12-2026</li>
+                            <li><strong>Kuesioner Perkuliahan UAS:</strong> sampai tanggal 23-12-2026</li>
+                            <li><strong>Kuesioner Dosen UAS:</strong> sampai tanggal 23-12-2026</li>
+                    </ul>
+    </div>
+    <div class="box-body">
+        <strong>Kuesioner Survei Kekerasan Seksual di Lingkungan ITERA 2023 2026/2027 Ganjil</strong>
+        <table class="table table-bordered table-striped">
+            <thead>
+                <tr>
+                    <th width="5px">No.</th>
+                    <th>Judul</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>1</td>
+                    <td>Kuesioner Survei Kekerasan Seksual di Lingkungan ITERA 2023</td>
+                    <td align="center"><a class="btn btn-primary btn-xs" href="https://docs.google.com/forms/d/e/1FAIpQLScdcTNtoF4iOdlH4kzZnxJL4XpecjgeusklhW19EoKIQXtNWg/viewform" target="_blank" onclick="mulaiKuesioner()">Ikuti Kuesioner</a></td>
+                </tr>
+            </tbody>
+        </table>
+        <br>
+		<hr style="border-top: 2px solid #999; margin: 0 0 16px 0;">
+                    <strong>Kuesioner ITERA UAS semester 2026/2027 Ganjil</strong><br>
+            <table class="table table-bordered table-striped">
+                <thead>
+                    <tr>
+                        <th width="5px">No.</th>
+                        <th>Judul</th>
+                        <th>Subjudul</th>
+                        <th>Status</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                                        <tr>
+                        <td>1</td>
+                        <td>Survei Kepuasan Mahasiswa Terhadap Layanan oleh Dosen</td>
+                        <td>Layanan oleh Dosen</td>
+                        <td align="center"><font color="red"><i class="fa fa-times"></i></font></td>
+                        <td align="center"><a class="btn btn-primary btn-xs" href="https://siakad.itera.ac.id/mahasiswa/kuesioner/isi/29" onclick="mulaiKuesioner()">Ikuti Kuesioner</a></td>
+                    </tr>
+                                        <tr>
+                        <td>2</td>
+                        <td>Survei Kepuasan Mahasiswa Terhadap Layanan oleh Tenaga Kependidikan</td>
+                        <td>Layanan oleh Tenaga Kependidikan</td>
+                        <td align="center"><font color="red"><i class="fa fa-times"></i></font></td>
+                        <td align="center"><a class="btn btn-primary btn-xs" href="https://siakad.itera.ac.id/mahasiswa/kuesioner/isi/30" onclick="mulaiKuesioner()">Ikuti Kuesioner</a></td>
+                    </tr>
+                                        <tr>
+                        <td>3</td>
+                        <td>Survei Kepuasan Mahasiswa Terhadap Layanan oleh UPPS</td>
+                        <td>Layanan oleh UPPS</td>
+                        <td align="center"><font color="red"><i class="fa fa-times"></i></font></td>
+                        <td align="center"><a class="btn btn-primary btn-xs" href="https://siakad.itera.ac.id/mahasiswa/kuesioner/isi/31" onclick="mulaiKuesioner()">Ikuti Kuesioner</a></td>
+                    </tr>
+                                    </tbody>
+            </table>
+            <br><br>
+                    <strong>Evaluasi Kelas UAS semester 2026/2027 Ganjil</strong>
+            <table class="table table-bordered table-striped">
+                <thead>
+                    <tr>
+                        <th width="5px">No.</th>
+                        <th>Mata Kuliah</th>
+                        <th>Kelas</th>
+                        <th>SKS</th>
+                        <th>Status</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                                            <tr>
+                            <td>1</td>
+                            <td>IF25-22016 / Inteligensi Buatan</td>
+                            <td>RA</td>
+                            <td>3</td>
+                            <td align="center"><font color="red"><i class="fa fa-times"></i></font></td>
+                            <td align="center"><a class="btn btn-primary btn-xs" href="https://siakad.itera.ac.id/mahasiswa/kuesioner/kelas/IF25-22016?sms=20261&amp;waktu=2" onclick="mulaiKuesioner()">Pilih</a></td>
+                        </tr>
+                                            <tr>
+                            <td>2</td>
+                            <td>IF25-21008 / Jaringan Komputer</td>
+                            <td>RB</td>
+                            <td>3</td>
+                            <td align="center"><font color="red"><i class="fa fa-times"></i></font></td>
+                            <td align="center"><a class="btn btn-primary btn-xs" href="https://siakad.itera.ac.id/mahasiswa/kuesioner/kelas/IF25-21008?sms=20261&amp;waktu=2" onclick="mulaiKuesioner()">Pilih</a></td>
+                        </tr>
+                                            <tr>
+                            <td>3</td>
+                            <td>IF25-41031 / Kapita Selekta</td>
+                            <td>RD</td>
+                            <td>3</td>
+                            <td align="center"><font color="red"><i class="fa fa-times"></i></font></td>
+                            <td align="center"><a class="btn btn-primary btn-xs" href="https://siakad.itera.ac.id/mahasiswa/kuesioner/kelas/IF25-41031?sms=20261&amp;waktu=2" onclick="mulaiKuesioner()">Pilih</a></td>
+                        </tr>
+                                            <tr>
+                            <td>4</td>
+                            <td>IF25-31021 / Keamanan Siber</td>
+                            <td>R</td>
+                            <td>3</td>
+                            <td align="center"><font color="red"><i class="fa fa-times"></i></font></td>
+                            <td align="center"><a class="btn btn-primary btn-xs" href="https://siakad.itera.ac.id/mahasiswa/kuesioner/kelas/IF25-31021?sms=20261&amp;waktu=2" onclick="mulaiKuesioner()">Pilih</a></td>
+                        </tr>
+                                            <tr>
+                            <td>5</td>
+                            <td>IF25-31019 / Kriptografi</td>
+                            <td>R</td>
+                            <td>3</td>
+                            <td align="center"><font color="red"><i class="fa fa-times"></i></font></td>
+                            <td align="center"><a class="btn btn-primary btn-xs" href="https://siakad.itera.ac.id/mahasiswa/kuesioner/kelas/IF25-31019?sms=20261&amp;waktu=2" onclick="mulaiKuesioner()">Pilih</a></td>
+                        </tr>
+                                            <tr>
+                            <td>6</td>
+                            <td>IF25-41029 / Metodologi Penelitian</td>
+                            <td>RB</td>
+                            <td>3</td>
+                            <td align="center"><font color="red"><i class="fa fa-times"></i></font></td>
+                            <td align="center"><a class="btn btn-primary btn-xs" href="https://siakad.itera.ac.id/mahasiswa/kuesioner/kelas/IF25-41029?sms=20261&amp;waktu=2" onclick="mulaiKuesioner()">Pilih</a></td>
+                        </tr>
+                                            <tr>
+                            <td>7</td>
+                            <td>IF25-22014 / Pengembangan Aplikasi Web</td>
+                            <td>RB</td>
+                            <td>3</td>
+                            <td align="center"><font color="red"><i class="fa fa-times"></i></font></td>
+                            <td align="center"><a class="btn btn-primary btn-xs" href="https://siakad.itera.ac.id/mahasiswa/kuesioner/kelas/IF25-22014?sms=20261&amp;waktu=2" onclick="mulaiKuesioner()">Pilih</a></td>
+                        </tr>
+                                            <tr>
+                            <td>8</td>
+                            <td>IF25-22015 / Sistem Informasi</td>
+                            <td>RD</td>
+                            <td>2</td>
+                            <td align="center"><font color="red"><i class="fa fa-times"></i></font></td>
+                            <td align="center"><a class="btn btn-primary btn-xs" href="https://siakad.itera.ac.id/mahasiswa/kuesioner/kelas/IF25-22015?sms=20261&amp;waktu=2" onclick="mulaiKuesioner()">Pilih</a></td>
+                        </tr>
+                                    </tbody>
+            </table>
+                        <hr style="border-top: 2px solid #999; margin: 0 0 16px 0;">
+            </div>
+</div>
+</div>
+        </div> 
+
+    </div>
+<div class="container footer">
+    <div class="row">
+        <div class="col-md-12">
+Copyright © 2017 - 2026 UPA TIK Institut Teknologi Sumatera
+        </div>
+    </div>
+</div>
+<script src="https://siakad.itera.ac.id/assets/js/jquery.dataTables.min.js"></script>   
+<script src="https://siakad.itera.ac.id/assets/js/dataTables.bootstrap.min.js"></script>
+<script src="https://siakad.itera.ac.id/assets/js/languages/jquery.validationEngine-id.js" type="text/javascript" charset="utf-8"></script>
+<script src="https://siakad.itera.ac.id/assets/js/jquery.validationEngine.js" type="text/javascript" charset="utf-8"></script>
+<script src="https://siakad.itera.ac.id/assets/js/datapicker/bootstrap-datepicker.js"></script>
+<script src="https://siakad.itera.ac.id/assets/js/jquery.form.js"></script>
+<script src="https://siakad.itera.ac.id/assets/js/spin.min.js"></script>
+<script src="https://siakad.itera.ac.id/assets/js/ladda.min.js"></script>
+<script src="https://siakad.itera.ac.id/assets/js/chosen.jquery.js"></script>
+<script src="https://siakad.itera.ac.id/assets/js/typehead.js"></script>
+<script src="https://siakad.itera.ac.id/assets/js/m.js"></script> 
+
+<script src="https://siakad.itera.ac.id/assets/select2/js/select2.min.js"></script> 
+<script src="https://cdn.ckeditor.com/4.20.2/basic/ckeditor.js"></script>
+
+<script>
+    $( document ).ready(function() {
+        $('.generelDataTable').DataTable();
+        $('.select2').select2();
+        $('.tanggal').datepicker({
+            orientation: "top",
+             format: "yyyy-mm-dd",
+        });
+        $('[data-toggle="tooltip"]').tooltip();
+        // $(".alert").delay(4000).slideUp(200, function() {
+        //     $(this).alert('close');
+        // });
+        
+       
+    });
+    //disable consollog
+    console.log = function() {};
+    console.warn = function() {};
+    console.error = function() {};
+
+</script>
+
+<script>
+        let ikutiKuesioner = false;
+
+        function mulaiKuesioner() {
+            ikutiKuesioner = true;
+            // alert("Kuesioner dimulai!");
+        }
+
+        window.addEventListener('beforeunload', function (event) {
+            if (!ikutiKuesioner) {
+                const confirmationMessage = 'Anda belum mengikuti kuesioner. Apakah Anda yakin ingin menutup halaman?';
+                event.returnValue = confirmationMessage;
+                return confirmationMessage;
+            }
+        });
+    </script>
+
+
+
+</body></html>
